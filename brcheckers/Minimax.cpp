@@ -1,6 +1,7 @@
+// Minimax.cpp
 #include "Minimax.hpp"
 
-int Minimax::search(Board& board, int depth, int alpha, int beta, bool is_maximizing) {
+int Minimax::search(const Board& board, int depth, int alpha, int beta, bool is_maximizing) {
     SimpleVector<Move> legal_moves = MoveGenerator::generate_legal_moves(board);
 
     // Терминальный узел: победа соперника при отсутствии ходов
@@ -8,7 +9,7 @@ int Minimax::search(Board& board, int depth, int alpha, int beta, bool is_maximi
         return is_maximizing ? Evaluator::LOSS_SCORE - depth : Evaluator::WIN_SCORE + depth;
     }
 
-    if (depth == 0) {
+    if (depth <= 0) {
         return Evaluator::evaluate(board);
     }
 
@@ -40,11 +41,11 @@ int Minimax::search(Board& board, int depth, int alpha, int beta, bool is_maximi
     }
 }
 
-std::optional<Move> Minimax::find_best_move(Board& board, int depth) {
+bool Minimax::find_best_move(const Board& board, int depth, Move& out_move) {
     SimpleVector<Move> legal_moves = MoveGenerator::generate_legal_moves(board);
-    if (legal_moves.empty()) return std::nullopt;
+    if (legal_moves.empty()) return false;
 
-    Move best_move = legal_moves[0];
+    out_move = legal_moves[0];
     bool is_white = (board.turn() == Player::White);
 
     if (is_white) {
@@ -59,7 +60,7 @@ std::optional<Move> Minimax::find_best_move(Board& board, int depth) {
             int score = search(temp_board, depth - 1, alpha, beta, false);
             if (score > best_score) {
                 best_score = score;
-                best_move = legal_moves[i];
+                out_move = legal_moves[i];
             }
             if (score > alpha) alpha = score;
         }
@@ -76,11 +77,11 @@ std::optional<Move> Minimax::find_best_move(Board& board, int depth) {
             int score = search(temp_board, depth - 1, alpha, beta, true);
             if (score < best_score) {
                 best_score = score;
-                best_move = legal_moves[i];
+                out_move = legal_moves[i];
             }
             if (score < beta) beta = score;
         }
     }
 
-    return best_move;
+    return true;
 }

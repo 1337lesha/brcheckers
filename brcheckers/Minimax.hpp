@@ -1,5 +1,5 @@
+// Minimax.hpp
 #pragma once
-#include <optional>
 #include "SimpleVector.hpp"
 #include "Board.hpp"
 #include "MoveGenerator.hpp"
@@ -8,9 +8,10 @@
 
 class Minimax {
 public:
-    // Поиск оптимального хода с заданной глубиной полуходов
-    static std::optional<Move> find_best_move(Board& board, int depth);
+    // Поиск оптимального хода с заданной глубиной полуходов.
+    // Возвращает false, если доступных ходов нет.
+    static bool find_best_move(const Board& board, int depth, Move& out_move);
 
 private:
-    static int search(Board& board, int depth, int alpha, int beta, bool is_maximizing);
+    static int search(const Board& board, int depth, int alpha, int beta, bool is_maximizing);
 };

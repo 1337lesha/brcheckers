@@ -1,3 +1,4 @@
+// GameController.cpp
 #include "GameController.hpp"
 
 GameController::GameController()
@@ -41,7 +42,7 @@ void GameController::run() {
 }
 
 void GameController::process_events() {
-    while (const std::optional<sf::Event> event = window_.pollEvent()) {
+    while (const auto event = window_.pollEvent()) {
         if (event->is<sf::Event::Closed>()) {
             window_.close();
         }
@@ -60,10 +61,7 @@ void GameController::process_events() {
         }
         else if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Escape) {
-                if (app_state_ == AppState::SideSelect) {
-                    app_state_ = AppState::Menu;
-                }
-                else if (app_state_ == AppState::Playing) {
+                if (app_state_ == AppState::SideSelect || app_state_ == AppState::Playing) {
                     app_state_ = AppState::Menu;
                 }
             }
@@ -108,7 +106,7 @@ void GameController::handle_side_select_click(int mouse_x, int mouse_y) {
 
 void GameController::start_game() {
     board_.reset();
-    selected_pos_.reset();
+    selected_pos_ = Pos{};
     valid_moves_for_selected_.clear();
     game_status_ = GameStatus::InProgress;
     is_ai_turn_pending_ = false;
@@ -129,7 +127,9 @@ void GameController::handle_game_click(int mouse_x, int mouse_y) {
         if (board_.turn() == ai_side) return;
     }
 
-    if (mouse_y >= static_cast<int>(Render::BOARD_SIZE) || mouse_x >= static_cast<int>(Render::BOARD_SIZE)) {
+    if (mouse_x < 0 || mouse_y < 0 ||
+        mouse_y >= static_cast<int>(Render::BOARD_SIZE) ||
+        mouse_x >= static_cast<int>(Render::BOARD_SIZE)) {
         return;
     }
 
@@ -138,12 +138,12 @@ void GameController::handle_game_click(int mouse_x, int mouse_y) {
     Pos clicked_pos{ row, col };
 
     // 1. Попытка совершить ход в выбранную клетку
-    if (selected_pos_.has_value()) {
+    if (selected_pos_.is_valid()) {
         for (size_t i = 0; i < valid_moves_for_selected_.size(); ++i) {
             const Move& m = valid_moves_for_selected_[i];
             if (m.to == clicked_pos) {
                 board_.apply_move(m);
-                selected_pos_.reset();
+                selected_pos_ = Pos{};
                 valid_moves_for_selected_.clear();
                 check_game_over();
 
@@ -171,7 +171,7 @@ void GameController::handle_game_click(int mouse_x, int mouse_y) {
         }
     }
 
-    selected_pos_.reset();
+    selected_pos_ = Pos{};
     valid_moves_for_selected_.clear();
 }
 
@@ -182,10 +182,9 @@ void GameController::update_ai() {
     if (ai_clock_.getElapsedTime().asMilliseconds() < 300) return;
 
     constexpr int SEARCH_DEPTH = 6;
-    std::optional<Move> best = Minimax::find_best_move(board_, SEARCH_DEPTH);
-
-    if (best.has_value()) {
-        board_.apply_move(*best);
+    Move best_move;
+    if (Minimax::find_best_move(board_, SEARCH_DEPTH, best_move)) {
+        board_.apply_move(best_move);
     }
 
     is_ai_turn_pending_ = false;
