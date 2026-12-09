@@ -1,7 +1,17 @@
 #pragma once
 #include <cstddef>
-#include <utility>
-#include <initializer_list>
+
+namespace detail {
+    template <typename T>
+    constexpr T&& sv_move(T& val) noexcept {
+        return static_cast<T&&>(val);
+    }
+
+    template <typename T>
+    constexpr T&& sv_move(T&& val) noexcept {
+        return static_cast<T&&>(val);
+    }
+}
 
 template <typename T>
 class SimpleVector {
@@ -13,7 +23,7 @@ private:
     void reallocate(size_t new_cap) {
         T* new_data = new T[new_cap];
         for (size_t i = 0; i < size_; ++i) {
-            new_data[i] = std::move(data_[i]);
+            new_data[i] = detail::sv_move(data_[i]);
         }
         delete[] data_;
         data_ = new_data;
@@ -25,13 +35,6 @@ public:
 
     explicit SimpleVector(size_t initial_cap) {
         if (initial_cap > 0) reallocate(initial_cap);
-    }
-
-    SimpleVector(std::initializer_list<T> list) {
-        reallocate(list.size());
-        for (const auto& item : list) {
-            push_back(item);
-        }
     }
 
     ~SimpleVector() {
@@ -49,13 +52,14 @@ public:
 
     SimpleVector& operator=(const SimpleVector& other) {
         if (this != &other) {
+            T* new_data = other.capacity_ > 0 ? new T[other.capacity_] : nullptr;
+            for (size_t i = 0; i < other.size_; ++i) {
+                new_data[i] = other.data_[i];
+            }
             delete[] data_;
+            data_ = new_data;
             size_ = other.size_;
             capacity_ = other.capacity_;
-            data_ = capacity_ > 0 ? new T[capacity_] : nullptr;
-            for (size_t i = 0; i < size_; ++i) {
-                data_[i] = other.data_[i];
-            }
         }
         return *this;
     }
@@ -81,13 +85,23 @@ public:
     }
 
     void push_back(const T& val) {
-        if (size_ == capacity_) reallocate(capacity_ == 0 ? 4 : capacity_ * 2);
+        if (size_ == capacity_) {
+            T copy = val; // Защита от алиасинга вида v.push_back(v[0])
+            reallocate(capacity_ == 0 ? 4 : capacity_ * 2);
+            data_[size_++] = detail::sv_move(copy);
+            return;
+        }
         data_[size_++] = val;
     }
 
     void push_back(T&& val) {
-        if (size_ == capacity_) reallocate(capacity_ == 0 ? 4 : capacity_ * 2);
-        data_[size_++] = std::move(val);
+        if (size_ == capacity_) {
+            T temp = detail::sv_move(val);
+            reallocate(capacity_ == 0 ? 4 : capacity_ * 2);
+            data_[size_++] = detail::sv_move(temp);
+            return;
+        }
+        data_[size_++] = detail::sv_move(val);
     }
 
     void pop_back() {

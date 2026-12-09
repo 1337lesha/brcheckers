@@ -1,6 +1,6 @@
+// GameController.hpp
 #pragma once
 #include <SFML/Graphics.hpp>
-#include <optional>
 #include "Minimax.hpp"
 #include "SimpleVector.hpp"
 #include "Board.hpp"
@@ -22,7 +22,7 @@ private:
     GameMode game_mode_ = GameMode::PvP;
     Player human_side_ = Player::White;
 
-    std::optional<Pos> selected_pos_;
+    Pos selected_pos_;
     SimpleVector<Move> valid_moves_for_selected_;
     GameStatus game_status_ = GameStatus::InProgress;
 

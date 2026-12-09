@@ -1,6 +1,6 @@
+// Render.hpp
 #pragma once
 #include <SFML/Graphics.hpp>
-#include <optional>
 #include "SimpleVector.hpp"
 #include "Board.hpp"
 #include "Types.hpp"
@@ -29,7 +29,7 @@ public:
     // Отрисовка игрового поля
     void render_game(
         const Board& board,
-        const std::optional<Pos>& selected_pos,
+        Pos selected_pos,
         const SimpleVector<Move>& valid_moves,
         GameStatus status,
         GameMode mode,
@@ -71,7 +71,7 @@ private:
     const sf::Color color_status_bg_{ 30, 30, 35 };
 
     void draw_board();
-    void draw_highlights(const std::optional<Pos>& selected_pos, const SimpleVector<Move>& valid_moves);
+    void draw_highlights(Pos selected_pos, const SimpleVector<Move>& valid_moves);
     void draw_pieces(const Board& board);
     void draw_piece(Pos p, Cell piece);
     void draw_status_bar(Player turn, GameStatus status, GameMode mode, Player human_side, bool is_ai_thinking);

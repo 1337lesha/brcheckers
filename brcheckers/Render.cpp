@@ -150,7 +150,7 @@ void Render::render_side_select(const sf::Vector2i& mouse_pos) {
 
 void Render::render_game(
     const Board& board,
-    const std::optional<Pos>& selected_pos,
+    Pos selected_pos,
     const SimpleVector<Move>& valid_moves,
     GameStatus status,
     GameMode mode,
@@ -163,6 +163,8 @@ void Render::render_game(
     draw_status_bar(board.turn(), status, mode, human_side, is_ai_thinking);
 }
 
+
+
 void Render::draw_board() {
     sf::RectangleShape cell_shape({ static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE) });
     for (int r = 0; r < 8; ++r) {
@@ -174,12 +176,12 @@ void Render::draw_board() {
     }
 }
 
-void Render::draw_highlights(const std::optional<Pos>& selected_pos, const SimpleVector<Move>& valid_moves) {
-    if (selected_pos.has_value()) {
+void Render::draw_highlights(Pos selected_pos, const SimpleVector<Move>& valid_moves) {
+    if (selected_pos.is_valid()) {
         sf::RectangleShape select_box({ static_cast<float>(TILE_SIZE), static_cast<float>(TILE_SIZE) });
         select_box.setPosition({
-            static_cast<float>(selected_pos->c * TILE_SIZE),
-            static_cast<float>(selected_pos->r * TILE_SIZE)
+            static_cast<float>(selected_pos.c * TILE_SIZE),
+            static_cast<float>(selected_pos.r * TILE_SIZE)
             });
         select_box.setFillColor(color_selection_);
         window_.draw(select_box);
